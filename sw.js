@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monstkmetal-v1';
+const CACHE_NAME = 'monstkmetal-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -24,17 +24,18 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // ใช้ cache ก่อน ถ้าไม่มีค่อยไปโหลดจากเน็ต (network falls back)
+  // Network first: ลองดึงจากเน็ตก่อนเสมอ ถ้าไม่มีค่อยใช้ cache
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((response) => {
-        // เก็บไฟล์ของเราเองลง cache เพิ่ม (ไม่เก็บไฟล์จาก CDN ภายนอกเพื่อความง่าย)
-        if (event.request.url.startsWith(self.location.origin)) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return response;
-      }).catch(() => cached);
+    fetch(event.request).then((response) => {
+      // เก็บลง cache ถ้าเป็นไฟล์ของเราเอง
+      if (event.request.url.startsWith(self.location.origin)) {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+      }
+      return response;
+    }).catch(() => {
+      // ถ้าไม่มีเน็ต ค่อยใช้ cache แทน
+      return caches.match(event.request);
     })
   );
 });
